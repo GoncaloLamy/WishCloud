@@ -22,6 +22,34 @@ async function getWishById(id) {
   return wish;
 }
 
+async function createWish(input) {
+  const title = input && input.title;
+  const description = input && input.description;
+
+  if (typeof title !== 'string' || title.trim() === '') {
+    const error = new Error('Titel mangler');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  if (/\d/.test(title)) {
+    const error = new Error('Titlen må ikke indeholde tal');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  if (typeof description !== 'string' || description.trim() === '') {
+    const error = new Error('Beskrivelse mangler');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  return wishRepository.create({
+    title: title.trim(),
+    description: description.trim()
+  });
+}
+
 async function seedWishes(wishes) {
   const existingWishes = await wishRepository.findAll();
   if (existingWishes.length === 0) {
@@ -30,4 +58,4 @@ async function seedWishes(wishes) {
   return existingWishes;
 }
 
-module.exports = { getWishes, getWishById, seedWishes };
+module.exports = { getWishes, getWishById, createWish, seedWishes };
