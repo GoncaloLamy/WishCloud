@@ -10,4 +10,9 @@ async function getWishById(req, res) {
   res.status(200).json(wish);
 }
 
-module.exports = { getWishes, getWishById };
+async function createWish(req, res) {
+  const wish = await wishService.createWish(req.body);
+  res.status(201).json(wish);
+}
+
+module.exports = { getWishes, getWishById, createWish };
