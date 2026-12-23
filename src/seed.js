@@ -1,4 +1,5 @@
 const wishService = require('./service/wishService');
+const userService = require('./service/userService');
 
 const wishes = [
   {
@@ -15,9 +16,15 @@ const wishes = [
   }
 ];
 
-module.exports = function seed() {
-  return wishService.seedWishes(wishes).then((result) => {
-    console.log('Seed completed successfully');
-    return result;
-  });
+const users = [
+  { name: 'Alma' },
+  { name: 'Noah' },
+  { name: 'Emma' }
+];
+
+module.exports = async function seed() {
+  const seededWishes = await wishService.seedWishes(wishes);
+  const seededUsers = await userService.seedUsers(users);
+  console.log('Seed completed successfully');
+  return { wishes: seededWishes, users: seededUsers };
 };
