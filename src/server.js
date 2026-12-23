@@ -2,6 +2,7 @@ require('dotenv').config({ path: require('path').resolve(__dirname, '../.env') }
 
 const mongoose = require('mongoose');
 const app = require('./app');
+const seed = require('./seed');
 
 const port = process.env.PORT;
 const mongoUri = process.env.MONGO_URI || process.env.MONGODB_URI;
@@ -16,6 +17,7 @@ async function startServer() {
   }
 
   await mongoose.connect(mongoUri);
+  await seed();
   app.listen(port, () => {
     console.log(`Server running on port ${port}`);
   });

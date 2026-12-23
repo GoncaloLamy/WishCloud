@@ -1,10 +1,12 @@
 const express = require('express');
-const rootRouter = require('./routers/rootRouter');
+const router = require('./routers/router');
+const errorHandler = require('./middleware/errorHandler');
 
 const app = express();
 
 app.use(express.json());
 app.use(express.static('public'));
-app.use(rootRouter);
+app.use(router);
+app.use(errorHandler);
 
 module.exports = app;
