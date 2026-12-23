@@ -11,6 +11,19 @@ const wishlistSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Wish',
       required: true
+    }],
+    reservations: [{
+      wishId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Wish',
+        required: true
+      },
+      reserved: { type: Boolean, default: false },
+      reservedUserId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+        default: null
+      }
     }]
   },
   {

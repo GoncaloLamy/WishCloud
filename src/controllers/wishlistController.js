@@ -18,4 +18,14 @@ async function createWishlist(req, res) {
   res.status(201).json(wishlist);
 }
 
-module.exports = { getWishlists, getWishlistById, createWishlist };
+async function reserveWish(req, res) {
+  const wish = await wishlistService.reserveWish(req.body);
+  res.status(201).json(wish);
+}
+
+async function releaseWish(req, res) {
+  const wish = await wishlistService.releaseWish(req.body);
+  res.status(200).json(wish);
+}
+
+module.exports = { getWishlists, getWishlistById, createWishlist, reserveWish, releaseWish };
