@@ -71,6 +71,121 @@ async function createWishlist(input) {
   return formatWishlist(wishlist, null, owner.name);
 }
 
+async function reserveWish(input) {
+  const wishId = input && input.wishId;
+  const reservedUserId = input && (input.reservedUserId || input.guestId);
+  const wishlistId = input && (input.wishlistId || input.wishlist);
+
+  if (!mongoose.isValidObjectId(wishId) || !mongoose.isValidObjectId(reservedUserId)) {
+    const error = new Error('Invalid wishId or reservedUserId');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  if (!mongoose.isValidObjectId(wishlistId)) {
+    const error = new Error('Invalid wishlist');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const wishlist = await wishlistRepository.findById(wishlistId);
+  if (!wishlist) {
+    const error = new Error('Wishlist not found');
+    error.statusCode = 404;
+    throw error;
+  }
+
+  const wishIsOnWishlist = (wishlist.wishId || []).some(
+    (wish) => String(wish._id || wish) === String(wishId)
+  );
+  if (!wishIsOnWishlist) {
+    const error = new Error('Wish not found');
+    error.statusCode = 404;
+    throw error;
+  }
+
+  const wish = await wishRepository.findById(wishId);
+  if (!wish) {
+    const error = new Error('Wish not found');
+    error.statusCode = 404;
+    throw error;
+  }
+
+  const user = await userRepository.findById(reservedUserId);
+  if (!user) {
+    const error = new Error('User not found');
+    error.statusCode = 404;
+    throw error;
+  }
+
+  const ownerId = String(wishlist.ownerId._id || wishlist.ownerId);
+  if (ownerId === String(reservedUserId)) {
+    const error = new Error('Wishlist owner cannot reserve their own wish');
+    error.statusCode = 403;
+    throw error;
+  }
+
+  const updatedWishlist = await wishlistRepository.reserveOne(
+    wishlistId,
+    wishId,
+    reservedUserId
+  );
+  if (!updatedWishlist) {
+    const error = new Error('Wish is already reserved');
+    error.statusCode = 409;
+    throw error;
+  }
+
+  return formatWishlist(updatedWishlist, reservedUserId);
+}
+
+async function releaseWish(input) {
+  const wishId = input && input.wishId;
+  const reservedUserId = input && (input.reservedUserId || input.guestId);
+  const wishlistId = input && (input.wishlistId || input.wishlist);
+
+  if (!mongoose.isValidObjectId(wishId) || !mongoose.isValidObjectId(reservedUserId)) {
+    const error = new Error('Invalid wishId or reservedUserId');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  if (!mongoose.isValidObjectId(wishlistId)) {
+    const error = new Error('Invalid wishlist');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const wishlist = await wishlistRepository.findById(wishlistId);
+  if (!wishlist) {
+    const error = new Error('Wishlist not found');
+    error.statusCode = 404;
+    throw error;
+  }
+
+  const wishIsOnWishlist = (wishlist.wishId || []).some(
+    (wish) => String(wish._id || wish) === String(wishId)
+  );
+  if (!wishIsOnWishlist) {
+    const error = new Error('Wish not found');
+    error.statusCode = 404;
+    throw error;
+  }
+
+  const updatedWishlist = await wishlistRepository.releaseOne(
+    wishlistId,
+    wishId,
+    reservedUserId
+  );
+  if (!updatedWishlist) {
+    const error = new Error('Reservation is not active');
+    error.statusCode = 409;
+    throw error;
+  }
+
+  return formatWishlist(updatedWishlist, reservedUserId);
+}
+
 function formatWishlist(wishlist, userId, ownerName) {
   const result = wishlist.toObject ? wishlist.toObject({ virtuals: true }) : { ...wishlist };
   const owner = result.ownerId && typeof result.ownerId === 'object'
@@ -87,6 +202,10 @@ function formatWishlist(wishlist, userId, ownerName) {
   }
 
   if (Array.isArray(result.wishId)) {
+    const reservations = Array.isArray(result.reservations)
+      ? result.reservations
+      : [];
+
     result.wishId = result.wishId.map((wish) => {
       if (!wish || typeof wish !== 'object') {
         return wish;
@@ -94,12 +213,21 @@ function formatWishlist(wishlist, userId, ownerName) {
 
       const formattedWish = { ...wish };
       const wishId = String(formattedWish._id || formattedWish.id);
+      const reservation = reservations.find(
+        (item) => item.reserved && String(item.wishId) === wishId
+      );
       delete formattedWish._id;
       delete formattedWish.__v;
       if (isOwner) {
         delete formattedWish.reserved;
-      } else if (typeof formattedWish.reserved !== 'boolean') {
-        formattedWish.reserved = false;
+        delete formattedWish.reservedUserId;
+      } else {
+        formattedWish.reserved = Boolean(reservation);
+        if (reservation) {
+          formattedWish.reservedUserId = String(
+            reservation.reservedUserId._id || reservation.reservedUserId
+          );
+        }
       }
       return { id: wishId, ...formattedWish };
     });
@@ -112,10 +240,17 @@ function formatWishlist(wishlist, userId, ownerName) {
     _id: _wishlistId,
     __v: _wishlistVersion,
     id: _wishlistVirtualId,
+    reservations: _reservations,
     ...rest
   } = result;
 
   return { id: wishlistId, ownerId, ownerName: name, ...rest };
 }
 
-module.exports = { getWishlists, getWishlistById, createWishlist };
+module.exports = {
+  getWishlists,
+  getWishlistById,
+  createWishlist,
+  reserveWish,
+  releaseWish
+};

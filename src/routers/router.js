@@ -15,5 +15,7 @@ router.get('/api/users/:id', userController.getUserById);
 router.get('/api/wishlists', wishlistController.getWishlists);
 router.post('/api/wishlists', wishlistController.createWishlist);
 router.get('/api/wishlists/:id', wishlistController.getWishlistById);
+router.post('/api/reservations', wishlistController.reserveWish);
+router.delete('/api/reservations', wishlistController.releaseWish);
 
 module.exports = router;
